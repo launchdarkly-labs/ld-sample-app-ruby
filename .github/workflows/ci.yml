@@ -23,6 +23,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The traffic folder is a copy of the one in ld-sample-app-common.
+      # This step fails when the two differ. To change the folder, change
+      # it there, then run the sync.py script of that repo.
+      - name: Check the shared traffic folder
+        run: |
+          git clone --quiet --depth 1 https://github.com/launchdarkly-labs/ld-sample-app-common.git "$RUNNER_TEMP/common"
+          diff -r "$RUNNER_TEMP/common/traffic" traffic
+
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "4.0"
