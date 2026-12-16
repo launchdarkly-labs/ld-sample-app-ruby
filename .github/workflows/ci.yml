@@ -1,0 +1,47 @@
+# Checks that the sample still builds and runs.
+#
+# It runs on every push to main, on every pull request, and once a week.
+# The weekly run finds problems that come from outside this repo, such as
+# a new version of a tool.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 9 * * 1" # Mondays at 09:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true # runs "bundle install"
+
+      # Start the app with made-up keys and ask it for a few things. It
+      # cannot reach LaunchDarkly with these keys, so every flag uses its
+      # fallback value. That is enough to show that the app starts and
+      # answers.
+      - name: Smoke test
+        env:
+          LD_SDK_KEY: sdk-00000000-0000-0000-0000-000000000000
+          LD_CLIENT_KEY: "000000000000000000000000"
+        run: |
+          bundle exec ruby app.rb &
+          curl --silent --fail --retry 45 --retry-delay 2 --retry-connrefused \
+            http://localhost:3000/api/products > products.json
+          jq --exit-status '.memberPricing == false and (.products | length) == 8' products.json
+          curl --silent --show-error --fail --request POST \
+            'http://localhost:3000/api/cart?shopper=guest&product=Bucket%20Hat' \
+            | jq --exit-status '.event == "add-to-cart"'
+          curl --silent --show-error --fail http://localhost:3000/ | grep --quiet ToggleWear
