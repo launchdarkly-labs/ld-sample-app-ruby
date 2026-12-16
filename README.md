@@ -296,6 +296,33 @@ The change listener log also gets new lines when you switch shoppers. The
 listeners run whenever a flag value changes for the current context,
 whatever the cause.
 
+## Guarded rollout
+
+A guarded rollout releases a change to a few people at a time, watches a
+metric, and rolls the change back if the metric gets worse. You can see
+one work with this sample: release the early access drop to everyone, and
+let LaunchDarkly watch the `add-to-cart` metric.
+
+One person who clicks through the store is not enough traffic for that.
+The [`traffic`](traffic) folder has a generator that plays the part of
+thousands of shoppers. It needs Python 3.10 or later.
+
+```sh
+python3 -m venv traffic/.venv
+traffic/.venv/bin/pip install --requirement traffic/requirements.txt
+traffic/.venv/bin/python traffic/generate.py
+```
+
+The generator reads the SDK key from the `.env` file of this sample.
+
+Then start a guarded rollout on the default rule of the `earlyAccessDrop`
+flag, with **Add to cart** as the metric to monitor. Run the generator
+with `--mode regression` to see LaunchDarkly find the problem and roll the
+flag back.
+
+[traffic/README.md](traffic/README.md) has every step. Guarded rollouts
+are available on select LaunchDarkly plans.
+
 ## Troubleshooting
 
 | Problem                                      | Fix                                                                                                     |
