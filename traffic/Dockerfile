@@ -3,7 +3,7 @@
 #   docker build -t togglewear-traffic traffic
 #   docker run --rm -e LD_SDK_KEY=<your SDK key> togglewear-traffic
 
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
