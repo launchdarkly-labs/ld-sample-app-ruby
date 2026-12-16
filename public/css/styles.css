@@ -1,0 +1,261 @@
+:root {
+    --lime: #DDFF46;
+    --blue: #405BFF;
+    --black: #191919;
+    --nav: #101010;
+    --gray-light: #F8F8F8;
+    --gray-line: #E5E8E8;
+    --gray-text: #6D6E71;
+    --gray-nav: #D1D6D9;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--black);
+    color: var(--black);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+}
+
+h1,
+h2,
+h3,
+.brand {
+    font-family: Sora, system-ui, sans-serif;
+    margin: 0;
+}
+
+h1 {
+    font-size: clamp(36px, 5vw, 64px);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+}
+
+h2 {
+    font-size: clamp(28px, 4vw, 40px);
+    letter-spacing: -0.03em;
+    margin-bottom: 24px;
+}
+
+.eyebrow {
+    margin: 0 0 12px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+/* Announcement bar */
+
+.announcement {
+    min-height: 36px;
+    padding: 8px 16px;
+    text-align: center;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 12px;
+    background: var(--lime);
+}
+
+/* Navigation */
+
+.nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 80px;
+    padding: 0 32px;
+    background: var(--nav);
+    color: #FFFFFF;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 24px;
+    font-weight: 700;
+    color: #FFFFFF;
+    text-decoration: none;
+}
+
+.shop-as {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--gray-nav);
+    /* Let the menu shrink on narrow screens instead of running off the page. */
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.shop-as select {
+    padding: 8px 12px;
+    border: 1px solid var(--gray-text);
+    border-radius: 8px;
+    background: var(--black);
+    color: #FFFFFF;
+    font: inherit;
+    min-width: 0;
+}
+
+/* Hero */
+
+.hero {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    padding: 40px 32px;
+    color: #FFFFFF;
+}
+
+.hero-text {
+    flex: 1;
+}
+
+.hero-image {
+    flex: 1;
+    min-width: 0;
+    max-width: 560px;
+    border-radius: 30px;
+}
+
+.button {
+    display: inline-block;
+    margin-top: 28px;
+    padding: 14px 28px;
+    border-radius: 12px;
+    background: var(--lime);
+    color: var(--black);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* Panels */
+
+.panel {
+    margin: 10px;
+    padding: 40px 32px;
+    border-radius: 30px;
+    background: #FFFFFF;
+}
+
+.panel-lime {
+    background: var(--lime);
+}
+
+.panel-dark {
+    background: #2C2C2C;
+    color: #FFFFFF;
+}
+
+/* Product grid */
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 20px;
+}
+
+.card img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 620 / 880;
+    object-fit: cover;
+    border-radius: 16px;
+    background: var(--gray-light);
+}
+
+.card h3 {
+    margin-top: 12px;
+    font-size: 16px;
+}
+
+.card p {
+    margin: 4px 0 0;
+    font-size: 14px;
+}
+
+.card s {
+    color: var(--gray-text);
+}
+
+.badge {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--blue);
+    color: #FFFFFF;
+    font-size: 11px;
+}
+
+/* "What LaunchDarkly sees" panel */
+
+.hood {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 32px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 13px;
+}
+
+.hood h3 {
+    margin-bottom: 12px;
+    font-size: 14px;
+    color: var(--lime);
+}
+
+.hood pre {
+    margin: 0;
+}
+
+.hood table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.hood th,
+.hood td {
+    padding: 6px 12px 6px 0;
+    border-bottom: 1px solid #414042;
+}
+
+.hood ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.muted {
+    color: #A7A9AC;
+}
+
+/* Footer */
+
+.footer {
+    padding: 32px;
+    text-align: center;
+    font-size: 14px;
+    color: #A7A9AC;
+}
+
+@media (max-width: 760px) {
+    .nav {
+        gap: 16px;
+        padding: 0 16px;
+    }
+
+    .hero {
+        flex-direction: column;
+    }
+
+    .hero-image {
+        max-width: 100%;
+    }
+}

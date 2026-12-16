@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="ToggleWear Mini is a LaunchDarkly sample app. It is a one-page swag store that shows feature flags and targeting in Ruby and JavaScript.">
+    <title>ToggleWear Mini | LaunchDarkly Ruby Sample</title>
+    <link rel="icon" href="/img/logo.svg">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+    <!-- Flag: announcementOffer (string), evaluated in the browser -->
+    <div id="announcement" class="announcement"></div>
+
+    <header class="nav">
+        <a class="brand" href="/">
+            <img src="/img/logo.svg" alt="" width="22" height="22">
+            ToggleWear
+        </a>
+        <label class="shop-as">
+            Shop as
+            <select id="shopper-select"></select>
+        </label>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="hero-text">
+                <p class="eyebrow">LaunchDarkly swag</p>
+                <h1>Official swag for all Control Freaks.</h1>
+                <a class="button" href="#best-sellers">Shop swag</a>
+            </div>
+            <img class="hero-image" src="/img/hero.webp" alt="A person wearing a black ToggleWear hoodie">
+        </section>
+
+        <!-- Flag: earlyAccessDrop (boolean), evaluated in the browser -->
+        <section id="early-access" class="panel panel-lime" hidden>
+            <p class="eyebrow">Early access</p>
+            <h2>The new drop, before everyone else.</h2>
+            <div id="early-access-grid" class="grid"></div>
+        </section>
+
+        <!-- Flag: memberPricing (boolean), evaluated in Ruby -->
+        <section id="best-sellers" class="panel">
+            <h2>Best sellers</h2>
+            <div id="best-sellers-grid" class="grid"></div>
+        </section>
+
+        <section class="panel panel-dark">
+            <p class="eyebrow">Under the hood</p>
+            <h2>What LaunchDarkly sees</h2>
+            <div class="hood">
+                <div>
+                    <h3>Context</h3>
+                    <pre id="context-view"></pre>
+                </div>
+                <div>
+                    <h3>Flags</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Flag key</th>
+                                <th>Value</th>
+                                <th>Evaluated in</th>
+                            </tr>
+                        </thead>
+                        <tbody id="flag-view"></tbody>
+                    </table>
+                </div>
+                <div>
+                    <h3>Change listener log</h3>
+                    <ul id="change-log">
+                        <li class="muted">Change a flag in LaunchDarkly, or switch shoppers, and the changes show up here.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        ToggleWear Mini is a LaunchDarkly sample app. Nothing here is really for sale.
+    </footer>
+
+    <!-- The LaunchDarkly JavaScript SDK. It adds a global named LDClient. -->
+    <script crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/launchdarkly-js-client-sdk@3.9.7"></script>
+    <script src="/js/app.js"></script>
+</body>
+
+</html>

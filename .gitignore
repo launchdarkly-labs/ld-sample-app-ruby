@@ -1,0 +1,9 @@
+# Bundler
+.bundle/
+vendor/bundle/
+
+# Keys
+.env
+
+.vscode
+.DS_Store
