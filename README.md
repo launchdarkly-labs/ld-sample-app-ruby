@@ -7,6 +7,8 @@ is plain JavaScript, with no framework and no build step.
 It is meant for learning, so the code is short and uses the simplest form of
 each SDK call.
 
+![The ToggleWear Mini page, shopping as Alex Rivera. The bar at the top has the member message, the products have member prices, and the Under the hood section shows the context, the flags and the two logs.](docs/screenshot.jpg)
+
 ## What it shows
 
 | Flag key            | Type    | Evaluated in         | What it does                                  |
