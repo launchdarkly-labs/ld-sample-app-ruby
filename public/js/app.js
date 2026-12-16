@@ -5,10 +5,13 @@
 //   2. Listening for flag changes        -> start()
 //   3. Reading flag values               -> showAnnouncement(), showEarlyAccess()
 //   4. Switching to a different context  -> switchShopper()
+//   5. Finding out why a flag has its value -> showFlags(), describeReason()
+//   6. Sending a custom event            -> addToCart()
 
 let ldClient;        // the LaunchDarkly client
 let shopper;         // the shopper we are currently "shopping as"
 let memberPricing;   // last value of the memberPricing flag, as evaluated in Ruby
+let memberPricingReason;   // and the reason Ruby gave for that value
 
 // What each value of the announcementOffer flag looks like on the page.
 const ANNOUNCEMENTS = {
@@ -47,7 +50,11 @@ async function start() {
     shopper = config.shoppers[0];
 
     // Start the SDK. It opens a streaming connection to LaunchDarkly.
-    ldClient = LDClient.initialize(config.clientSideId, buildContext(shopper));
+    // evaluationReasons asks LaunchDarkly to also send the reason for each
+    // flag value. The SDK leaves reasons out unless you ask.
+    ldClient = LDClient.initialize(config.clientSideId, buildContext(shopper), {
+        evaluationReasons: true,
+    });
 
     // Listen for flag changes. Each listener runs when someone changes that
     // flag in LaunchDarkly and the change affects the current context.
@@ -134,6 +141,7 @@ async function loadProducts() {
     const response = await fetch('/api/products?shopper=' + encodeURIComponent(shopper.key));
     const data = await response.json();
     memberPricing = data.memberPricing;
+    memberPricingReason = data.memberPricingReason;
 
     const earlyAccess = data.products.filter((product) => product.earlyAccess);
     document.getElementById('early-access-grid').innerHTML = earlyAccess.map(productCard).join('');
@@ -151,8 +159,33 @@ function productCard(product) {
             <img src="/img/${product.image}" alt="${product.name}">
             <h3>${product.name}</h3>
             <p>${price}</p>
+            <button type="button" data-product="${product.name}">Add to cart</button>
         </article>`;
 }
+
+// --- Custom event: add-to-cart (sent from Ruby) -----------------------------
+
+// Ask the Ruby server to send the event. The server SDK's track() call is
+// in app.rb.
+async function addToCart(product) {
+    const response = await fetch(
+        '/api/cart?shopper=' + encodeURIComponent(shopper.key) + '&product=' + encodeURIComponent(product),
+        { method: 'POST' },
+    );
+    const data = await response.json();
+
+    const item = document.createElement('li');
+    item.textContent = `${new Date().toLocaleTimeString()}  ${data.event}: ${data.product}`;
+    document.getElementById('event-log').prepend(item);
+}
+
+// One listener for every "Add to cart" button, including buttons that are
+// drawn later.
+document.addEventListener('click', (event) => {
+    if (event.target.dataset.product) {
+        addToCart(event.target.dataset.product);
+    }
+});
 
 // --- "What LaunchDarkly sees" panel -----------------------------------------
 
@@ -161,14 +194,39 @@ function showContext() {
 }
 
 function showFlags() {
+    // variation() gives only the value. variationDetail() also gives the
+    // reason for the value, such as which rule matched.
+    const announcementOffer = ldClient.variationDetail('announcementOffer', 'free-shipping');
+    const earlyAccessDrop = ldClient.variationDetail('earlyAccessDrop', false);
+
     const rows = [
-        ['announcementOffer', ldClient.variation('announcementOffer', 'free-shipping'), 'Browser (JavaScript)'],
-        ['earlyAccessDrop', ldClient.variation('earlyAccessDrop', false), 'Browser (JavaScript)'],
-        ['memberPricing', memberPricing, 'Server (Ruby)'],
+        ['announcementOffer', announcementOffer.value, 'Browser (JavaScript)', announcementOffer.reason],
+        ['earlyAccessDrop', earlyAccessDrop.value, 'Browser (JavaScript)', earlyAccessDrop.reason],
+        ['memberPricing', memberPricing, 'Server (Ruby)', memberPricingReason],
     ];
     document.getElementById('flag-view').innerHTML = rows
-        .map(([key, value, where]) => `<tr><td>${key}</td><td>${value}</td><td>${where}</td></tr>`)
+        .map(([key, value, where, reason]) =>
+            `<tr><td>${key}</td><td>${value}</td><td>${where}</td><td>${describeReason(reason)}</td></tr>`)
         .join('');
+}
+
+// A reason looks like { kind: 'RULE_MATCH', ruleIndex: 0, ruleId: '...' }.
+// The kinds you will see most are:
+//   OFF          the flag is off
+//   FALLTHROUGH  the flag is on, and no rule matched: the default rule
+//   RULE_MATCH   a targeting rule matched
+//   ERROR        the flag could not be evaluated, so you got the fallback
+function describeReason(reason) {
+    if (!reason) {
+        return '';
+    }
+    if (reason.kind === 'RULE_MATCH') {
+        return `RULE_MATCH (rule ${reason.ruleIndex + 1})`;
+    }
+    if (reason.kind === 'ERROR') {
+        return `ERROR (${reason.errorKind})`;
+    }
+    return reason.kind;
 }
 
 // `changes` looks like: { flagKey: { current: newValue, previous: oldValue } }
