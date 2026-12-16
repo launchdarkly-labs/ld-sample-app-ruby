@@ -6,6 +6,7 @@
 #   1. Connecting to LaunchDarkly      -> "Connect to LaunchDarkly" below
 #   2. Building a context              -> build_context()
 #   3. Evaluating a flag for a context -> get "/api/products"
+#   4. Sending a custom event          -> post "/api/cart"
 
 require "dotenv"
 require "json"
@@ -102,6 +103,11 @@ end
 # Routes
 # ---------------------------------------------------------------------------
 
+# Finds the shopper the browser asked for. Falls back to the guest.
+def find_shopper(key)
+  SHOPPERS.find { |shopper| shopper[:key] == key } || SHOPPERS[0]
+end
+
 class App < Sinatra::Base
   set :port, PORT
   set :bind, "0.0.0.0"
@@ -132,13 +138,15 @@ class App < Sinatra::Base
   # GET /api/products?shopper=alex-rivera
   # Evaluates the `memberPricing` flag in Ruby for the chosen shopper.
   get "/api/products" do
-    # Find the shopper the browser asked for. Fall back to the guest.
-    shopper = SHOPPERS.find { |each| each[:key] == params["shopper"] } || SHOPPERS[0]
-    context = build_context(shopper)
+    context = build_context(find_shopper(params["shopper"]))
 
     # Evaluate the flag. The last argument is the fallback value, used when
     # the flag does not exist or LaunchDarkly cannot be reached.
-    member_pricing = CLIENT.variation("memberPricing", context, false)
+    #
+    # variation() gives only the value. variation_detail() also gives the
+    # reason for the value, such as which rule matched.
+    detail = CLIENT.variation_detail("memberPricing", context, false)
+    member_pricing = detail.value
 
     products = PRODUCTS.map do |product|
       # Members get 15% off, rounded to the nearest dollar.
@@ -147,7 +155,22 @@ class App < Sinatra::Base
     end
 
     content_type :json
-    { memberPricing: member_pricing, products: products }.to_json
+    { memberPricing: member_pricing, memberPricingReason: detail.reason, products: products }.to_json
+  end
+
+  # POST /api/cart?shopper=alex-rivera&product=Bucket%20Hat
+  # Sends a custom event to LaunchDarkly. Metrics count these events, so
+  # you can measure what a flag change does to your shoppers.
+  post "/api/cart" do
+    context = build_context(find_shopper(params["shopper"]))
+    product = params["product"] || ""
+
+    # "add-to-cart" is the event key. A metric in LaunchDarkly listens for
+    # this key. The data is optional and can be any JSON.
+    CLIENT.track("add-to-cart", context, { product: product })
+
+    content_type :json
+    { event: "add-to-cart", product: product }.to_json
   end
 end
 

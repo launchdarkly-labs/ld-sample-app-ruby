@@ -30,17 +30,29 @@ by those attributes, and the flags target the segments.
 The page updates as soon as you change a flag in LaunchDarkly. There is no
 need to reload.
 
+The **Under the hood** section at the bottom of the page shows two more
+things:
+
+* **Reason**: why each flag has its value for the current shopper. For
+  example, `RULE_MATCH (rule 1)` means the first targeting rule matched, and
+  `FALLTHROUGH` means no rule matched, so the default rule was used.
+* **Custom event log**: each **Add to cart** button sends a custom event
+  named `add-to-cart` to LaunchDarkly. Metrics count custom events, so you
+  can measure what a flag change does.
+
 ## Where to look in the code
 
-| To learn how to...            | Look at                                    |
-| ----------------------------- | ------------------------------------------ |
-| Connect the Ruby SDK          | "Connect to LaunchDarkly" in `app.rb`      |
-| Build a context in Ruby       | `build_context()` in `app.rb`              |
-| Evaluate a flag in Ruby       | `get "/api/products"` in `app.rb`          |
-| Start the JavaScript SDK      | `start()` in `public/js/app.js`            |
-| Listen for flag changes       | `start()` in `public/js/app.js`            |
-| Evaluate a flag in JavaScript | `showAnnouncement()` in `public/js/app.js` |
-| Switch to a different context | `switchShopper()` in `public/js/app.js`    |
+| To learn how to...                 | Look at                                    |
+| ---------------------------------- | ------------------------------------------ |
+| Connect the Ruby SDK               | "Connect to LaunchDarkly" in `app.rb`      |
+| Build a context in Ruby            | `build_context()` in `app.rb`              |
+| Evaluate a flag in Ruby            | `get "/api/products"` in `app.rb`          |
+| Get the reason for a flag value    | `get "/api/products"` in `app.rb`, and `showFlags()` in `public/js/app.js` |
+| Send a custom event                | `post "/api/cart"` in `app.rb`             |
+| Start the JavaScript SDK           | `start()` in `public/js/app.js`            |
+| Listen for flag changes            | `start()` in `public/js/app.js`            |
+| Evaluate a flag in JavaScript      | `showAnnouncement()` in `public/js/app.js` |
+| Switch to a different context      | `switchShopper()` in `public/js/app.js`    |
 
 ### A note on listeners
 
@@ -76,8 +88,8 @@ There are two ways to do this. Choose one.
 
 ### The quick way: run the setup script
 
-The script creates the segments, the flags and their targeting rules for
-you, and writes your keys to the `.env` file. It needs Python 3 and
+The script creates the segments, the flags, their targeting rules and the
+metric for you, and writes your keys to the `.env` file. It needs Python 3 and
 nothing else. To check that you have it, run `python3 --version`.
 
 1. In LaunchDarkly, open **Account settings**, then **Authorization**, and
@@ -173,7 +185,21 @@ you to try: make it the default rule and watch the bar change.
 The app still runs if a flag is missing. It uses the fallback value in the
 code instead.
 
-#### 4. Copy your keys
+#### 4. Create a metric
+
+This step is optional. The app sends the `add-to-cart` event with or
+without a metric. The metric is what counts the events in LaunchDarkly.
+
+In **Metrics**, choose **Create metric**.
+
+| Setting    | Value         |
+| ---------- | ------------- |
+| Name       | Add to cart   |
+| Key        | `add-to-cart` |
+| Event kind | Custom        |
+| Event key  | `add-to-cart` |
+
+#### 5. Copy your keys
 
 Choose the project and environment you used above. Open the environment's
 keys (press Cmd+K or Ctrl+K and search for "copy SDK key") and copy two
@@ -256,8 +282,17 @@ Press Ctrl+C to stop the server.
    `first-order-discount` and save. Watch the bar change for the Guest
    shopper and a new line appear in the **Change listener log**.
 
-The log also gets new lines when you switch shoppers. The listeners run
-whenever a flag value changes for the current context, whatever the cause.
+4. Choose **Alex Rivera** again and look at the **Reason** column. It says
+   `RULE_MATCH (rule 1)` for `memberPricing`, because the flag's first rule
+   matched. In LaunchDarkly, turn `memberPricing` off and save. The reason
+   changes to `OFF`. Turn the flag on again when you are done.
+5. Choose **Add to cart** on any product. A new line appears in the
+   **Custom event log**. The Ruby server sent an `add-to-cart` event to
+   LaunchDarkly for the current shopper.
+
+The change listener log also gets new lines when you switch shoppers. The
+listeners run whenever a flag value changes for the current context,
+whatever the cause.
 
 ## Troubleshooting
 
