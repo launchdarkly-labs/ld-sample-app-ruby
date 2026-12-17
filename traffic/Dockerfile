@@ -5,7 +5,10 @@
 
 FROM python:3.15-slim
 
-ENV PYTHONUNBUFFERED=1 \
+# A container can start before LaunchDarkly is ready for it, so keep trying
+# to connect for three minutes.
+ENV TRAFFIC_START_WAIT=180 \
+    PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 

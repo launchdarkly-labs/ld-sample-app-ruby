@@ -34,8 +34,7 @@ import sys
 import time
 from pathlib import Path
 
-import ldclient
-from ldclient import Context
+from ldclient import Context, LDClient
 from ldclient.config import Config
 
 # The flag that the guarded rollout is on, and the event its metric counts.
@@ -61,6 +60,9 @@ EARLY_ACCESS_PRODUCTS = ["ToggleWear Hoodie", "ToggleWear Tee", "Bucket Hat", "C
 # How often to check the mode flag and to print a status line, in seconds.
 MODE_CHECK_SECONDS = 5
 STATUS_SECONDS = 10
+
+# How long one try to connect to LaunchDarkly can take, in seconds.
+CONNECT_SECONDS = 5
 
 
 def read_sdk_key():
@@ -125,6 +127,25 @@ def current_mode(client, fallback):
     return mode if mode in MODES else fallback
 
 
+def connect(sdk_key, start_wait):
+    """Connects to LaunchDarkly. Returns the client, or None if it cannot.
+
+    One try is enough on your computer. In a container that starts at the
+    same time as a new LaunchDarkly project, the first tries can fail, so
+    this tries again until `start_wait` seconds have passed.
+    """
+    deadline = time.monotonic() + start_wait
+    while True:
+        client = LDClient(config=Config(sdk_key), start_wait=CONNECT_SECONDS)
+        if client.is_initialized():
+            return client
+        client.close()
+        if time.monotonic() + CONNECT_SECONDS > deadline:
+            return None
+        print("LaunchDarkly SDK is not ready yet. Trying again.", flush=True)
+        time.sleep(CONNECT_SECONDS)
+
+
 def parse_arguments():
     parser = argparse.ArgumentParser(description="Sends shopper traffic for the ToggleWear Mini guarded rollout.")
     parser.add_argument(
@@ -147,6 +168,12 @@ def parse_arguments():
     )
     parser.add_argument("--visits", type=int, default=0, help="stop after this many visits (default: never stop)")
     parser.add_argument(
+        "--start-wait",
+        type=float,
+        default=float(os.environ.get("TRAFFIC_START_WAIT", "5")),
+        help="how many seconds to keep trying to connect to LaunchDarkly (default: TRAFFIC_START_WAIT, or 5)",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="do not connect to LaunchDarkly; every flag uses its fallback value and no event is sent",
@@ -163,20 +190,17 @@ def main():
     arguments = parse_arguments()
 
     if arguments.dry_run:
-        ldclient.set_config(Config("dry-run", offline=True))
+        client = LDClient(config=Config("dry-run", offline=True))
     else:
         sdk_key = read_sdk_key()
         if not sdk_key:
             print("LD_SDK_KEY is not set. Set it in the environment or in the .env file of the sample.", file=sys.stderr)
             return 1
-        ldclient.set_config(Config(sdk_key))
-
-    client = ldclient.get()
-    if not client.is_initialized():
-        print("LaunchDarkly SDK failed to initialize. Check the SDK key.", file=sys.stderr)
-        client.close()
-        return 1
-    print("LaunchDarkly SDK successfully initialized!")
+        client = connect(sdk_key, arguments.start_wait)
+        if client is None:
+            print("LaunchDarkly SDK failed to initialize. Check the SDK key.", file=sys.stderr)
+            return 1
+    print("LaunchDarkly SDK successfully initialized!", flush=True)
 
     # Stop cleanly on Ctrl+C and when a container is told to stop.
     stopping = []

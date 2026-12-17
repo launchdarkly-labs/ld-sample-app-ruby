@@ -129,6 +129,7 @@ its value wins over `--mode` and `TRAFFIC_MODE`.
 | `--rate` | `TRAFFIC_RATE` | `10` | Shopper visits each second |
 | `--shoppers` | `TRAFFIC_SHOPPERS` | `5000` | How many different shoppers there are |
 | `--visits` | | never stop | Stop after this many visits |
+| `--start-wait` | `TRAFFIC_START_WAIT` | `5` | Seconds to keep trying to connect to LaunchDarkly. The container image uses 180. |
 | `--dry-run` | | | Do not connect to LaunchDarkly |
 
 Each shopper is a context of the kind `user` with a key such as
